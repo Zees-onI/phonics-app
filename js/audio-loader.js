@@ -243,13 +243,13 @@ const AudioLoader = (function () {
     /**
      * 浏览器 TTS 回退
      */
-    function speakWithBrowser(text) {
+    function speakWithBrowser(text, rate) {
         if ('speechSynthesis' in window) {
             speechSynthesis.cancel();
 
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
-            utterance.rate = 0.6;
+            utterance.rate = (typeof rate === 'number') ? rate : 0.6;
 
             const voices = speechSynthesis.getVoices();
             const englishVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en') && v.localService === true)
@@ -310,8 +310,8 @@ const AudioLoader = (function () {
      * 播放单词发音
      */
     async function playWord(category, pattern, word) {
-        // 本地部署无音频文件：同步直接走浏览器 TTS
-        speakWithBrowser(word);
+        // 本地部署无音频文件：同步直接走浏览器 TTS（单词放慢）
+        speakWithBrowser(word, 0.5);
     }
 
     function normalizeSentence(text) {
@@ -339,8 +339,8 @@ const AudioLoader = (function () {
      * 播放例句
      */
     async function playSentence(category, pattern, word, sentenceText) {
-        // 本地部署无音频文件：同步直接走浏览器 TTS
-        speakWithBrowser(sentenceText || word);
+        // 本地部署无音频文件：同步直接走浏览器 TTS（例句最慢）
+        speakWithBrowser(sentenceText || word, 0.45);
     }
 
 
