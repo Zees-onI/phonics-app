@@ -249,7 +249,7 @@ const AudioLoader = (function () {
 
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
-            utterance.rate = 0.8;
+            utterance.rate = 0.6;
 
             const voices = speechSynthesis.getVoices();
             const englishVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en') && v.localService === true)
