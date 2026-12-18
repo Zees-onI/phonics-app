@@ -114,11 +114,19 @@ async function renderLearn() {
 
   dom.main.innerHTML = `
         <div class="container" style="padding-top: 40px;">
-            <div style="margin-bottom: 3rem;">
+            <div style="margin-bottom: 2rem;">
                 <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">学习路径</h2>
                 <p style="color: var(--text-muted)">选择一个发音分类，开始您的阶梯式练习。</p>
             </div>
-            
+
+            <div class="rate-bar">
+                <span class="rate-icon" aria-hidden="true">🐢</span>
+                <input type="range" id="rate-slider" min="0.3" max="1.0" step="0.05" value="0.5" aria-label="发音语速">
+                <span class="rate-icon" aria-hidden="true">🐇</span>
+                <span class="rate-value" id="rate-value">0.5×</span>
+                <span class="rate-hint">发音语速</span>
+            </div>
+
             <div class="category-grid" id="category-list">
                 <!-- Loaded by JS -->
             </div>
@@ -131,6 +139,21 @@ async function renderLearn() {
     `;
 
   loadCategories();
+  initRateControl();
+}
+
+function initRateControl() {
+  const slider = document.getElementById('rate-slider');
+  const valueLabel = document.getElementById('rate-value');
+  if (!slider || !valueLabel) return;
+
+  slider.value = AudioLoader.getBaseRate();
+  valueLabel.textContent = slider.value + '×';
+
+  slider.addEventListener('input', () => {
+    const rate = AudioLoader.setBaseRate(slider.value);
+    valueLabel.textContent = rate + '×';
+  });
 }
 
 function loadCategories() {

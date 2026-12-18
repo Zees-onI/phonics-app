@@ -37,6 +37,36 @@ const AudioLoader = (function () {
         bundleIndex: null
     };
 
+    // 语速控制（页面滑块可调，保存在 localStorage）
+    const RATE_STORAGE_KEY = 'phonicsRate';
+    const RATE_MIN = 0.3;
+    const RATE_MAX = 1.0;
+    const RATE_BASE_DEFAULT = 0.5;
+    // 各类型相对系数：例句最慢、音标稍快，保持"例句慢于音标"的听感
+    const RATE_MULTIPLIER = {
+        pattern: 1.2,
+        word: 1.0,
+        sentence: 0.9
+    };
+
+    let baseRate = RATE_BASE_DEFAULT;
+    try {
+        const saved = parseFloat(localStorage.getItem(RATE_STORAGE_KEY));
+        if (!isNaN(saved)) baseRate = Math.min(RATE_MAX, Math.max(RATE_MIN, saved));
+    } catch (e) {}
+
+    function getBaseRate() {
+        return baseRate;
+    }
+
+    function setBaseRate(value) {
+        const num = parseFloat(value);
+        if (isNaN(num)) return baseRate;
+        baseRate = Math.min(RATE_MAX, Math.max(RATE_MIN, num));
+        try { localStorage.setItem(RATE_STORAGE_KEY, String(baseRate)); } catch (e) {}
+        return baseRate;
+    }
+
     /**
      * 停止当前正在播放的音频
      */
@@ -243,13 +273,13 @@ const AudioLoader = (function () {
     /**
      * 浏览器 TTS 回退
      */
-    function speakWithBrowser(text, rate) {
+    function speakWithBrowser(text, type) {
         if ('speechSynthesis' in window) {
             speechSynthesis.cancel();
 
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-US';
-            utterance.rate = (typeof rate === 'number') ? rate : 0.6;
+            utterance.rate = baseRate * (RATE_MULTIPLIER[type] || 1);
 
             const voices = speechSynthesis.getVoices();
             const englishVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en') && v.localService === true)
@@ -267,7 +297,7 @@ const AudioLoader = (function () {
      */
     async function playPattern(category, pattern) {
         // 本地部署无音频文件：同步直接走浏览器 TTS（同步调用才能保住点击的"用户激活"）
-        speakWithBrowser(pattern);
+        speakWithBrowser(pattern, 'pattern');
     }
 
     /**
@@ -310,8 +340,8 @@ const AudioLoader = (function () {
      * 播放单词发音
      */
     async function playWord(category, pattern, word) {
-        // 本地部署无音频文件：同步直接走浏览器 TTS（单词放慢）
-        speakWithBrowser(word, 0.5);
+        // 本地部署无音频文件：同步直接走浏览器 TTS（单词）
+        speakWithBrowser(word, 'word');
     }
 
     function normalizeSentence(text) {
@@ -340,7 +370,7 @@ const AudioLoader = (function () {
      */
     async function playSentence(category, pattern, word, sentenceText) {
         // 本地部署无音频文件：同步直接走浏览器 TTS（例句最慢）
-        speakWithBrowser(sentenceText || word, 0.45);
+        speakWithBrowser(sentenceText || word, 'sentence');
     }
 
 
@@ -426,6 +456,8 @@ const AudioLoader = (function () {
         clearCache,
         speakWithBrowser,
         stopCurrent,
+        setBaseRate,
+        getBaseRate,
         config
     };
 })();
