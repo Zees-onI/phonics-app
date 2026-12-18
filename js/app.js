@@ -127,6 +127,8 @@ async function renderLearn() {
                 <span class="rate-hint">发音语速</span>
             </div>
 
+            <div id="voice-hint" class="voice-hint" style="display:none;"></div>
+
             <div class="category-grid" id="category-list">
                 <!-- Loaded by JS -->
             </div>
@@ -154,6 +156,33 @@ function initRateControl() {
     const rate = AudioLoader.setBaseRate(slider.value);
     valueLabel.textContent = rate + '×';
   });
+
+  checkEnglishVoice();
+}
+
+function checkEnglishVoice() {
+  const hint = document.getElementById('voice-hint');
+  if (!hint) return;
+
+  if (!('speechSynthesis' in window)) {
+    hint.textContent = '⚠️ 当前浏览器不支持语音朗读，请换用 Chrome 或 Edge 浏览器打开。';
+    hint.style.display = 'block';
+    return;
+  }
+
+  const check = () => {
+    const voices = speechSynthesis.getVoices();
+    const hasEnglish = voices.some(v => (v.lang || '').toLowerCase().startsWith('en'));
+    if (voices.length > 0 && !hasEnglish) {
+      hint.textContent = '⚠️ 检测不到英文发音：请在手机「设置 → 系统和更新 → 语言和输入法 → 文字转语音」里安装英文语音包（选 Google 或华为语音引擎，下载「英语(美国)」）。';
+      hint.style.display = 'block';
+    } else {
+      hint.style.display = 'none';
+    }
+  };
+
+  check();
+  speechSynthesis.addEventListener('voiceschanged', check);
 }
 
 function loadCategories() {

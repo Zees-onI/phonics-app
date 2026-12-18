@@ -491,6 +491,17 @@ h3,
   white-space: nowrap;
 }
 
+.voice-hint {
+  margin: -1rem 0 1.5rem;
+  padding: 0.85rem 1.1rem;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 12px;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 /* --- Pattern Chips & Box --- */
 .pattern-box {
   display: none;
