@@ -1,10 +1,10 @@
-const CACHE_NAME = 'phonics-v2-cache-v11';
+const CACHE_NAME = 'phonics-v2-cache-v12';
 const AUDIO_CACHE_NAME = 'phonics-v2-audio-v1';
 const MAX_AUDIO_ENTRIES = 200;
 const MAX_AUDIO_BYTES = 30 * 1024 * 1024; // 30MB（移动端更保守，避免占满配额）
 
 
-const ASSET_VERSION = '20260113a';
+const ASSET_VERSION = '20261225';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -89,6 +89,24 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     const isSameOrigin = url.origin === self.location.origin;
 
+    // HTML 页面（navigation）请求：网络优先，保证始终加载最新版本，
+    // 避免旧缓存页面导致的"一直刷新 / 看不到更新"问题。离线时回退缓存。
+    if (event.request.mode === 'navigate') {
+        event.respondWith(
+            (async () => {
+                try {
+                    const fresh = await fetch(event.request);
+                    const cache = await caches.open(CACHE_NAME);
+                    cache.put('./index.html', fresh.clone());
+                    return fresh;
+                } catch (e) {
+                    const cached = await caches.match('./index.html') || await caches.match('./');
+                    return cached || Response.error();
+                }
+            })()
+        );
+        return;
+    }
 
     // 音频：单独缓存，避免挤占核心资源缓存，并限制条目数量
     if (isSameOrigin && url.pathname.startsWith('/audio/')) {
